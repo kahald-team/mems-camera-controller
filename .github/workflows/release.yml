@@ -126,7 +126,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PREVIEW: ${{ github.event_name == 'push' && startsWith(github.ref_name, 'v0.') || inputs.prerelease }}
+          # Always true or false: a v1+ tag push must not leave this empty.
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || github.event_name == 'push' && startsWith(github.ref_name, 'v0.') }}
         shell: bash
         run: |
           set -euo pipefail
