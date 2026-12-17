@@ -80,7 +80,7 @@ type InterfaceMode = "manual" | "other";
 
 const APP_INFO = {
   name: "MEMS Camera Controller",
-  version: "1.0.0",
+  version: "1.0.1",
   maintainer: "Kahald Team",
   website: "kahald.com",
   tagline: "Microscope Stage and Camera Control",

@@ -89,8 +89,12 @@ Section "MEMS Camera Controller" SEC_MAIN
   DetailPrint "Installing signed USB3 camera driver..."
   nsExec::ExecToLog '"$WINDIR\Sysnative\pnputil.exe" /add-driver "$INSTDIR\camera\driver\mvu3v.inf" /install'
   Pop $0
+  ; 259 (ERROR_NO_MORE_ITEMS): the package is in the driver store but no device
+  ; was updated, e.g. the same driver came with MVS or no camera is plugged in.
   ${If} $0 == 3010
     SetRebootFlag true
+  ${ElseIf} $0 == 259
+    DetailPrint "Camera driver is already installed or no camera is connected; continuing."
   ${ElseIf} $0 != 0
     MessageBox MB_ICONSTOP "Camera driver setup failed (code $0). Installation is incomplete. See Windows setupapi.dev.log. No certificate or driver-signature policy was changed."
     SetErrorLevel 1

@@ -1,6 +1,6 @@
 # Online Windows installer
 
-Output: `dist/MEMS-Camera-Controller-1.0.0-x64-online-setup.exe`.
+Output: `dist/MEMS-Camera-Controller-1.0.1-x64-online-setup.exe`.
 The installer targets Windows 10/11 Intel/AMD x64 and requires Internet access
 and administrator rights. The product name is **MEMS Camera Controller**.
 It installs next to the original edition, with its own folder and registry keys.

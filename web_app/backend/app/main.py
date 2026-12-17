@@ -12,7 +12,7 @@ from app.services.serial_service import serial_service
 from app.services.shared_settings_service import capture_settings_service
 
 
-app = FastAPI(title="MEMS Camera Controller", version="1.0.0")
+app = FastAPI(title="MEMS Camera Controller", version="1.0.1")
 
 app.add_middleware(
     CORSMiddleware,
