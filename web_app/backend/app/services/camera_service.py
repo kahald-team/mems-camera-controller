@@ -61,6 +61,15 @@ else:
     camera_import_error = None
 
 
+def _scaled_size(size: tuple[int, int], output_width: int) -> tuple[int, int]:
+    """Output size for a (width, height) source: never enlarged, same shape."""
+    width, height = size
+    if output_width <= 0 or output_width >= width:
+        return width, height
+    # H.264 needs even dimensions.
+    return output_width, round(height * output_width / width / 2) * 2
+
+
 class CameraService:
     def frame_packet(self):
         if not self.running:
@@ -107,11 +116,7 @@ class CameraService:
 
     def output_size(self, output_width: int) -> tuple[int, int]:
         """Size of saved images and videos: never enlarged, same shape as the sensor."""
-        width, height = self._native_size
-        if output_width <= 0 or output_width >= width:
-            return width, height
-        # H.264 needs even dimensions.
-        return output_width, round(height * output_width / width / 2) * 2
+        return _scaled_size(self._native_size, output_width)
 
     def resolutions(self) -> list[dict[str, int]]:
         """Output sizes the connected camera can deliver, full size first."""
@@ -244,8 +249,11 @@ class CameraService:
         ok, buffer = cv2.imencode(".png", frame, [int(cv2.IMWRITE_PNG_COMPRESSION), 1])
         return buffer.tobytes() if ok else None
 
-    def _scale_to_output(self, frame, output_width: int):
-        size = self.output_size(output_width)
+    @staticmethod
+    def _scale_to_output(frame, output_width: int):
+        # Size from the frame itself, so a frame smaller than the last known
+        # sensor size is never enlarged.
+        size = _scaled_size((frame.shape[1], frame.shape[0]), output_width)
         if (frame.shape[1], frame.shape[0]) == size:
             return frame
         # Area averaging keeps fine detail free of aliasing when shrinking.

@@ -7,7 +7,7 @@ development computer. Results of the original MIRIA Controller do not apply here
 
 - A clean CPython 3.11.9 environment with only the 22 locked wheels runs the
   whole application. No AI library (PyTorch, OpenVINO, Ultralytics) is installed.
-- Desktop tests (5), backend tests (80), capture-script parser tests (6) and
+- Desktop tests (5), backend tests (81), capture-script parser tests (6) and
   the Rust tests (3) pass.
 - TypeScript/Vite production build and Rust/Tauri Windows x64 release build.
 - Worker smoke test: health, state, session authorization, CORS and clean shutdown.

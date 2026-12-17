@@ -73,6 +73,14 @@ class OutputResolutionTests(unittest.TestCase):
         ])
         self.assertEqual(self.service.output_size(1920), (1280, 1024))
 
+    def test_frame_smaller_than_known_sensor_is_not_enlarged(self):
+        # The size is taken from the frame, not from the last known sensor size.
+        self.service._native_size = (2592, 1944)
+        frame = np.zeros((648, 864, 3), dtype=np.uint8)
+        self.assertIs(self.service._scale_to_output(frame, 0), frame)
+        self.assertEqual(self.service._scale_to_output(frame, 1296).shape, (648, 864, 3))
+        self.assertEqual(self.service._scale_to_output(frame, 432).shape, (324, 432, 3))
+
 
 class ResolutionSettingTests(unittest.TestCase):
     def test_resolution_survives_restart_and_damaged_file(self):
