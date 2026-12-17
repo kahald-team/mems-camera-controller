@@ -1,0 +1,142 @@
+name: Windows Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and release
+        required: true
+        default: v1.0.0
+      prerelease:
+        description: Mark this release as a preview
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  PYTHONUTF8: '1'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Build and verify Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Validate release version
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$' -or $env:RELEASE_TAG -ne "v$version") {
+            throw 'Release tag must match the application version in tauri.conf.json.'
+          }
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11.9'
+          architecture: x64
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web_app/frontend/package-lock.json
+
+      - name: Install build tools and locked Python libraries
+        run: |
+          choco install nsis --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed.' }
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain setup failed.' }
+          python -m pip install --require-hashes --no-deps -r installer/online/requirements.lock.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Locked dependency installation failed.' }
+          npm.cmd --prefix web_app/frontend ci
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency installation failed.' }
+          ./scripts/setup-runtime.ps1 -Python (Get-Command python).Source
+
+      - name: Download and extract official camera build inputs
+        run: |
+          python scripts/prepare-camera-sdk.py
+          if ($LASTEXITCODE -ne 0) { throw 'Camera build input preparation failed.' }
+
+      - name: Run Python and script parser tests
+        run: |
+          ./scripts/test-desktop.ps1
+          python scripts/run-backend-tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }
+          npm.cmd --prefix web_app/frontend test
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed.' }
+
+      - name: Build Windows application and test Rust
+        run: |
+          ./scripts/build-windows.ps1
+          cargo test --locked --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
+          if ($LASTEXITCODE -ne 0) { throw 'Rust tests failed.' }
+
+      - name: Build online installer
+        run: |
+          ./scripts/build-installer.ps1 -Assemble -NsisCompiler 'C:/Program Files (x86)/NSIS/makensis.exe' -SevenZipDirectory 'C:/Program Files/7-Zip'
+
+      - name: Verify packaged worker
+        run: |
+          $payload = (Get-Content .tools/last-online-package.txt -Raw).Trim()
+          python scripts/smoke-packaged.py $payload --python (Get-Command python).Source
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged worker smoke test failed.' }
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          & 'C:/Program Files/7-Zip/7z.exe' t "dist/MEMS-Camera-Controller-$version-x64-online-setup.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Installer integrity check failed.' }
+
+      - name: Prepare release assets
+        run: ./scripts/create-release-assets.ps1
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-release
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: windows-release
+          path: release
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIEW: ${{ github.event_name == 'push' && startsWith(github.ref_name, 'v0.') || inputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" != "true" ]]; then
+              echo 'This release is already published; use a new version tag.'
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "MEMS Camera Controller $RELEASE_TAG" --notes-file release/RELEASE_NOTES.md
+          fi
+          gh release upload "$RELEASE_TAG" --clobber release/*.exe release/*.sha256
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$PREVIEW" --notes-file release/RELEASE_NOTES.md

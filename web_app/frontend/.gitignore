@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.miria-npm.lock
+.miria-package-lock.sha256

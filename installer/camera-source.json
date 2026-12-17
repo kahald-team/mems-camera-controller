@@ -1,0 +1,13 @@
+{
+  "url": "https://www.hikrobotics.com/en2/Hikrobotics/Machine%20Vision/02%20Support/01%20Software/MVS_Win_STD_5.1.0_260909_.zip",
+  "referer": "https://www.hikrobotics.com/en/machinevision/service/download/",
+  "sha256": "1f4904766e010d0c5c7fba4165b73ecd6850f2e34dd50da465d9a788fafb734e",
+  "installer_sha256": "77aa2296ab18910ca07b7f4527ee5631c13e07929c8872647ad846ffb5554b00",
+  "runtime_dll_sha256": "0cbcf8d1c9d9647cd3dbb6ce8e0c599ea514388f6e2345084bc1b16e9be5119b",
+  "usb3_files": {
+    "mvu3v.inf": "5d749166395a51c00d25e5b3e1ad1cb0d562d509ae49ace2fbbddaa1dd6cac77",
+    "mvu3v.cat": "92d9897e31373f05046f33ceb931998b373d75bdb446d6edb5da3977099e841b",
+    "mvu3v.sys": "0f7a2bea26ffc3fd37ffaff2984e2d7621afd01d249c8c6adab616a08401f300",
+    "WdfCoInstaller01011.dll": "06b3c75cf74e8dc8c76d7a5852790160f76d506cbc4674fc6de61da42625b3ad"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MEMS Camera Controller",
+  "version": "1.0.0",
+  "identifier": "vn.mems.camera-controller",
+  "build": {
+    "frontendDist": "../web_app/frontend/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm --prefix web_app/frontend run dev",
+    "beforeBuildCommand": "npm --prefix web_app/frontend run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MEMS Camera Controller",
+        "width": 1440,
+        "height": 940,
+        "minWidth": 1000,
+        "minHeight": 680,
+        "additionalBrowserArgs": "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
+        "maximized": true,
+        "decorations": false,
+        "backgroundColor": "#ffffff"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:*; media-src 'self' blob: http://127.0.0.1:*; connect-src ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:5173 ws://localhost:5173; font-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "publisher": "Kahald Team",
+    "copyright": "All rights reserved · Kahald Team"
+  }
+}
